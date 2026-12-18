@@ -1,0 +1,177 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Admin Dashboard | ResumeAI</title>
+
+    <link rel="stylesheet"
+    href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6fb;
+            margin: 0;
+        }
+
+        .dashboard {
+            max-width: 1100px;
+            margin: 40px auto;
+            padding: 20px;
+        }
+
+        .dashboard h1 {
+            text-align: center;
+            color: #263b80;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.08);
+        }
+
+        .stat-card h2 {
+            color: #555;
+            font-size: 18px;
+        }
+
+        .stat-card p {
+            color: #263b80;
+            font-size: 32px;
+            font-weight: bold;
+        }
+
+        .actions {
+            margin-top: 35px;
+            text-align: center;
+        }
+
+        .actions a {
+            display: inline-block;
+            background: #263b80;
+            color: white;
+            padding: 13px 22px;
+            margin: 8px;
+            border-radius: 6px;
+            text-decoration: none;
+        }
+
+        .actions a:hover {
+            background: #18295e;
+        }
+
+        .recent {
+            background: white;
+            padding: 20px;
+            margin-top: 35px;
+            border-radius: 12px;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+            text-align: center;
+        }
+
+        th {
+            background: #263b80;
+            color: white;
+        }
+    </style>
+</head>
+
+<body>
+
+<nav class="navbar">
+    <div class="logo">Resume<span>AI</span></div>
+
+    <div class="nav-links">
+        <a href="/">Home</a>
+        <a href="/upload">Upload Resume</a>
+        <a href="/ranking">Ranking</a>
+    </div>
+</nav>
+
+<div class="dashboard">
+
+    <h1>Admin Dashboard</h1>
+    <p style="text-align:center;">
+        AI Resume Screening System Overview
+    </p>
+
+    <div class="stats">
+
+        <div class="stat-card">
+            <h2>Total Candidates</h2>
+            <p>{{ total_candidates }}</p>
+        </div>
+
+        <div class="stat-card">
+            <h2>Average Match Score</h2>
+            <p>{{ average_score }}%</p>
+        </div>
+
+        <div class="stat-card">
+            <h2>Highest Match Score</h2>
+            <p>{{ highest_score }}%</p>
+        </div>
+
+    </div>
+
+    <div class="actions">
+        <a href="/upload">Upload Resume</a>
+        <a href="/ranking">View Candidate Ranking</a>
+    </div>
+
+    <div class="recent">
+
+        <h2>Recent Candidates</h2>
+
+        <table>
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Match Score</th>
+            </tr>
+
+            {% for candidate in recent_candidates %}
+            <tr>
+                <td>{{ candidate.id }}</td>
+                <td>{{ candidate.candidate_name or "Not Provided" }}</td>
+                <td>{{ candidate.email or "Not Provided" }}</td>
+                <td>{{ candidate.match_score }}%</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="4">No candidates available.</td>
+            </tr>
+            {% endfor %}
+
+        </table>
+
+    </div>
+
+</div>
+
+</body>
+</html>

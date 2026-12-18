@@ -1,0 +1,219 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Candidate Ranking | ResumeAI</title>
+
+    <link rel="stylesheet"
+    href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1250px;
+            margin: 30px auto;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 15px #0001;
+        }
+
+        h1 {
+            text-align: center;
+            color: #263b80;
+        }
+
+        .top-links {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+
+        .top-links a {
+            background: #263b80;
+            color: white;
+            padding: 11px 17px;
+            border-radius: 6px;
+            text-decoration: none;
+        }
+
+        .search-box {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            box-sizing: border-box;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        th, td {
+            padding: 13px;
+            border: 1px solid #ddd;
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        th {
+            background: #263b80;
+            color: white;
+        }
+
+        tr:nth-child(even) {
+            background: #f2f2f2;
+        }
+
+        .score {
+            color: #168044;
+            font-weight: bold;
+        }
+
+        .action-link {
+            color: #263b80;
+            font-weight: bold;
+            text-decoration: none;
+        }
+
+        .empty-message {
+            text-align: center;
+            padding: 25px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Candidate Ranking System</h1>
+
+    <div class="top-links">
+        <a href="{{ url_for('dashboard') }}">Admin Dashboard</a>
+        <a href="{{ url_for('home') }}">Home</a>
+        <a href="{{ url_for('upload_resume') }}">Upload Resume</a>
+        <a href="{{ url_for('admin_logout') }}">Logout</a>
+    </div>
+
+    <input
+        type="text"
+        id="candidateSearch"
+        class="search-box"
+        placeholder="Search candidate by name, email or ID..."
+        onkeyup="searchCandidates()"
+    >
+
+    <div class="table-wrapper">
+
+        <table id="candidateTable">
+
+            <thead>
+                <tr>
+                    <th>Rank</th>
+                    <th>Candidate ID</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Resume File</th>
+                    <th>AI Match Score</th>
+                    <th>Upload Date</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for candidate in candidates %}
+
+                <tr>
+                    <td>{{ loop.index }}</td>
+
+                    <td>{{ candidate.id }}</td>
+
+                    <td>
+                        {{ candidate.candidate_name or "Not Provided" }}
+                    </td>
+
+                    <td>
+                        {{ candidate.email or "Not Provided" }}
+                    </td>
+
+                    <td>
+                        {{ candidate.resume_file }}
+                    </td>
+
+                    <td class="score">
+                        {{ candidate.match_score }}%
+                    </td>
+
+                    <td>
+                        {{ candidate.created_at }}
+                    </td>
+
+                    <td>
+                        <a class="action-link"
+                           href="{{ url_for('download_resume', filename=candidate.resume_file) }}">
+                            Download PDF
+                        </a>
+                    </td>
+                </tr>
+
+                {% else %}
+
+                <tr>
+                    <td colspan="8" class="empty-message">
+                        No candidates found.
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+<script>
+function searchCandidates() {
+
+    const input = document
+        .getElementById("candidateSearch")
+        .value.toLowerCase();
+
+    const rows = document.querySelectorAll(
+        "#candidateTable tbody tr"
+    );
+
+    rows.forEach(function(row) {
+
+        const text = row.innerText.toLowerCase();
+
+        row.style.display = text.includes(input) ? "" : "none";
+
+    });
+}
+</script>
+
+</body>
+</html>

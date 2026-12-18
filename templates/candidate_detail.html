@@ -1,0 +1,119 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Candidate Details | ResumeAI</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            margin: 0;
+            padding: 25px;
+        }
+
+        .container {
+            max-width: 850px;
+            margin: 30px auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 3px 15px #0001;
+        }
+
+        h1 { color: #263b80; text-align: center; }
+
+        .detail {
+            padding: 13px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .detail strong {
+            display: inline-block;
+            width: 180px;
+        }
+
+        .resume-text {
+            background: #f4f6fb;
+            padding: 15px;
+            border-radius: 7px;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        a, button {
+            display: inline-block;
+            padding: 11px 17px;
+            margin: 8px 5px 8px 0;
+            border: none;
+            border-radius: 5px;
+            background: #263b80;
+            color: white;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .delete {
+            background: #c62828;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Candidate Details</h1>
+
+    <div class="detail">
+        <strong>Candidate ID:</strong> {{ candidate.id }}
+    </div>
+
+    <div class="detail">
+        <strong>Name:</strong> {{ candidate.candidate_name }}
+    </div>
+
+    <div class="detail">
+        <strong>Email:</strong> {{ candidate.email }}
+    </div>
+
+    <div class="detail">
+        <strong>AI Match Score:</strong> {{ candidate.match_score }}%
+    </div>
+
+    <div class="detail">
+        <strong>Resume File:</strong> {{ candidate.resume_file }}
+    </div>
+
+    <div class="detail">
+        <strong>Upload Date:</strong> {{ candidate.created_at }}
+    </div>
+
+    <h3>Extracted Resume Text</h3>
+
+    <div class="resume-text">{{ candidate.extracted_text }}</div>
+
+    <a href="{{ url_for('ranking') }}">Back to Ranking</a>
+
+    <a href="{{ url_for('download_resume', filename=candidate.resume_file) }}">
+        Download PDF
+    </a>
+
+    <form method="POST"
+          action="{{ url_for('delete_candidate', candidate_id=candidate.id) }}"
+          onsubmit="return confirm('Are you sure you want to delete this candidate?');">
+
+        <button type="submit" class="delete">
+            Delete Candidate
+        </button>
+
+    </form>
+
+</div>
+
+</body>
+</html>

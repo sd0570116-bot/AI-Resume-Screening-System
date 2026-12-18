@@ -1,0 +1,85 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Upload Resume | ResumeAI</title>
+
+    <link rel="stylesheet"
+    href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+<nav class="navbar">
+    <div class="logo">Resume<span>AI</span></div>
+    <div class="nav-links">
+        <a href="/">Home</a>
+        <a href="/upload">Upload Resume</a>
+    </div>
+</nav>
+
+<section class="upload-section">
+
+    <div class="upload-heading">
+        <h1>AI Resume Screening</h1>
+        <p>Enter candidate details and upload the resume.</p>
+    </div>
+
+    {% if error %}
+    <div class="error-message">
+        {{ error }}
+    </div>
+    {% endif %}
+
+    <form action="/upload" method="POST"
+          enctype="multipart/form-data"
+          class="upload-form">
+
+        <label>Candidate Name</label>
+        <input type="text"
+               name="candidate_name"
+               placeholder="Enter candidate full name"
+               maxlength="100"
+               required>
+
+        <label>Candidate Email</label>
+        <input type="email"
+               name="email"
+               placeholder="Enter candidate email"
+               maxlength="150"
+               required>
+
+        <label>Job Title</label>
+        <input type="text"
+               name="job_title"
+               placeholder="Example: Python Developer"
+               required>
+
+        <label>Job Description</label>
+        <textarea name="job_description"
+                  rows="6"
+                  placeholder="Enter required skills and job details..."
+                  required></textarea>
+
+        <label>Upload Candidate Resume (PDF)</label>
+        <input type="file"
+               name="resume"
+               accept=".pdf,application/pdf"
+               required>
+
+        <button type="submit" class="main-button">
+            Analyze Resume
+        </button>
+
+    </form>
+
+</section>
+
+<footer>
+    <p>© 2026 AI Resume Screening System</p>
+</footer>
+
+</body>
+</html>

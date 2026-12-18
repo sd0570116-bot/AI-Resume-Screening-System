@@ -1,0 +1,73 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Resume Analysis Results</title>
+
+    <link rel="stylesheet"
+    href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+<nav class="navbar">
+    <div class="logo">Resume<span>AI</span></div>
+    <a href="/" class="nav-button">Home</a>
+</nav>
+
+<section class="results-section">
+
+    <h1>Resume Analysis Results</h1>
+
+    <h3>Job Position: {{ job_title }}</h3>
+
+    <div class="score-card">
+        <p>Initial Skill Match</p>
+        <h2>{{ score }}%</h2>
+        <p>Matching skills: {{ matched_skills|length }} / {{ total_skills }}</p>
+    </div>
+
+    <div class="result-box">
+        <h2>Matched Skills</h2>
+
+        {% if matched_skills %}
+            {% for skill in matched_skills %}
+                <span class="skill-tag">{{ skill }}</span>
+            {% endfor %}
+        {% else %}
+            <p>No matching skills found.</p>
+        {% endif %}
+    </div>
+
+    <div class="result-box">
+        <h2>Missing Skills</h2>
+
+        {% if missing_skills %}
+            {% for skill in missing_skills %}
+                <span class="missing-tag">{{ skill }}</span>
+            {% endfor %}
+        {% else %}
+            <p>No missing skills from the detected list.</p>
+        {% endif %}
+    </div>
+
+    <p class="text-note">
+        Extracted resume text length: {{ resume_length }} characters.
+    </p>
+
+    <a href="/upload" class="main-button">
+        Analyze Another Resume
+    </a>
+
+    <p class="text-note">
+        This is an initial keyword-based screening result,
+        not a final hiring recommendation.
+    </p>
+
+</section>
+
+</body>
+</html>
