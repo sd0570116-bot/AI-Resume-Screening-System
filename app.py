@@ -4,9 +4,8 @@ import uuid
 import secrets
 
 from flask import (
-    Flask, render_template, request,
-    session, redirect, url_for,
-    send_from_directory, abort
+    Flask, render_template, request, session,
+    redirect, url_for, send_from_directory, abort
 )
 
 from werkzeug.utils import secure_filename
@@ -19,10 +18,8 @@ from sklearn.metrics.pairwise import cosine_similarity
 
 app = Flask(__name__)
 
-# Security Settings
 app.secret_key = os.getenv("SECRET_KEY") or secrets.token_hex(32)
 
-# Project Settings
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 UPLOAD_FOLDER = os.path.join(BASE_DIR, "uploads")
 
@@ -33,7 +30,6 @@ os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
 ALLOWED_EXTENSIONS = {"pdf"}
 
-# Skills Database
 SKILL_BANK = [
     "Python", "Java", "SQL", "MySQL", "Flask",
     "Django", "HTML", "CSS", "JavaScript",
@@ -43,7 +39,7 @@ SKILL_BANK = [
 ]
 
 
-# MySQL Database Connection
+# DATABASE CONNECTION
 def get_db_connection():
     return mysql.connector.connect(
         host=os.getenv("DB_HOST", "localhost"),
@@ -54,7 +50,7 @@ def get_db_connection():
     )
 
 
-# Check PDF Extension
+# PDF VALIDATION
 def allowed_file(filename):
     return (
         "." in filename
@@ -62,7 +58,7 @@ def allowed_file(filename):
     )
 
 
-# AI Resume Matching Function
+# AI MATCHING SCORE
 def calculate_ai_score(resume_text, job_description):
 
     documents = [resume_text, job_description]
@@ -75,221 +71,214 @@ def calculate_ai_score(resume_text, job_description):
         tfidf_matrix[1:2]
     )
 
-    return round(similarity[0][0] * 100)
+    return round(float(similarity[0][0]) * 100, 2)
 
 
-# Home Page
+# HOME PAGE
 @app.route("/")
 def home():
     return render_template("index.html")
 
 
-# Resume Upload Page
+# RESUME UPLOAD
 @app.route("/upload", methods=["GET", "POST"])
 def upload_resume():
 
-    if request.method == "POST":
+    if request.method == "GET":
+        return render_template("upload.html")
 
-        candidate_name = request.form.get(
-            "candidate_name", ""
-        ).strip()
+    candidate_name = request.form.get(
+        "candidate_name", ""
+    ).strip()
 
-        email = request.form.get(
-            "email", ""
-        ).strip().lower()
+    email = request.form.get(
+        "email", ""
+    ).strip().lower()
 
-        job_title = request.form.get(
-            "job_title", ""
-        ).strip()
+    job_title = request.form.get(
+        "job_title", ""
+    ).strip()
 
-        job_description = request.form.get(
-            "job_description", ""
-        ).strip()
+    job_description = request.form.get(
+        "job_description", ""
+    ).strip()
 
-        resume = request.files.get("resume")
+    resume = request.files.get("resume")
 
-        # Validate Form
-        if not all([
-            candidate_name,
-            email,
-            job_title,
-            job_description
-        ]):
-            return render_template(
-                "upload.html",
-                error="Please fill in all required fields."
-            )
-
-        if len(candidate_name) > 100 or len(email) > 150:
-            return render_template(
-                "upload.html",
-                error="Name or email is too long."
-            )
-
-        if "@" not in email or "." not in email.split("@")[-1]:
-            return render_template(
-                "upload.html",
-                error="Please enter a valid email address."
-            )
-
-        if not resume or resume.filename == "":
-            return render_template(
-                "upload.html",
-                error="Please select a PDF resume."
-            )
-
-        if not allowed_file(resume.filename):
-            return render_template(
-                "upload.html",
-                error="Only PDF files are allowed."
-            )
-
-        original_name = secure_filename(resume.filename)
-
-        if not original_name:
-            return render_template(
-                "upload.html",
-                error="Invalid file name."
-            )
-
-        # Generate Unique File Name
-        filename = str(uuid.uuid4()) + ".pdf"
-
-        filepath = os.path.join(
-            app.config["UPLOAD_FOLDER"],
-            filename
+    if not all([
+        candidate_name,
+        email,
+        job_title,
+        job_description
+    ]):
+        return render_template(
+            "upload.html",
+            error="Please fill in all required fields."
         )
 
-        resume.save(filepath)
+    if len(candidate_name) > 100 or len(email) > 150:
+        return render_template(
+            "upload.html",
+            error="Name or email is too long."
+        )
 
-        # Extract PDF Text
-        try:
-            with pymupdf.open(filepath) as pdf:
-                resume_text = "\n".join(
-                    page.get_text() for page in pdf
-                )
+    if "@" not in email or "." not in email.split("@")[-1]:
+        return render_template(
+            "upload.html",
+            error="Please enter a valid email address."
+        )
 
-        except Exception as e:
-            print("PDF Error:", e)
+    if not resume or resume.filename == "":
+        return render_template(
+            "upload.html",
+            error="Please select a PDF resume."
+        )
 
-            if os.path.exists(filepath):
-                os.remove(filepath)
+    if not allowed_file(resume.filename):
+        return render_template(
+            "upload.html",
+            error="Only PDF files are allowed."
+        )
 
-            return render_template(
-                "upload.html",
-                error="Unable to read this PDF. Please try another PDF."
+    if not secure_filename(resume.filename):
+        return render_template(
+            "upload.html",
+            error="Invalid file name."
+        )
+
+    filename = str(uuid.uuid4()) + ".pdf"
+
+    filepath = os.path.join(
+        app.config["UPLOAD_FOLDER"],
+        filename
+    )
+
+    resume.save(filepath)
+
+    # EXTRACT PDF TEXT
+    try:
+        with pymupdf.open(filepath) as pdf:
+            resume_text = "\n".join(
+                page.get_text() for page in pdf
             )
 
-        if not resume_text.strip():
+    except Exception as e:
+        print("PDF Error:", e)
 
-            if os.path.exists(filepath):
-                os.remove(filepath)
+        if os.path.exists(filepath):
+            os.remove(filepath)
 
-            return render_template(
-                "upload.html",
-                error="No readable text found. Scanned PDFs need OCR."
-            )
+        return render_template(
+            "upload.html",
+            error="Unable to read this PDF."
+        )
 
-        # Find Required Skills
-        required_skills = [
-            skill for skill in SKILL_BANK
-            if skill.lower() in job_description.lower()
-        ]
+    if not resume_text.strip():
 
-        # Find Matched Skills
-        matched_skills = [
-            skill for skill in required_skills
-            if skill.lower() in resume_text.lower()
-        ]
+        if os.path.exists(filepath):
+            os.remove(filepath)
 
-        # Find Missing Skills
-        missing_skills = [
-            skill for skill in required_skills
-            if skill not in matched_skills
-        ]
+        return render_template(
+            "upload.html",
+            error="No readable text found. Scanned PDFs need OCR."
+        )
 
-        # Calculate AI Similarity Score
-        try:
-            score = calculate_ai_score(
-                resume_text,
-                job_description
-            )
-        except ValueError:
-            score = 0
+    # FIND REQUIRED SKILLS
+    required_skills = [
+        skill for skill in SKILL_BANK
+        if skill.lower() in job_description.lower()
+    ]
 
-        # Save Candidate in MySQL
-        conn = None
-        cursor = None
+    # MATCHED SKILLS
+    matched_skills = [
+        skill for skill in required_skills
+        if skill.lower() in resume_text.lower()
+    ]
 
-        try:
-            conn = get_db_connection()
-            cursor = conn.cursor()
+    # MISSING SKILLS
+    missing_skills = [
+        skill for skill in required_skills
+        if skill not in matched_skills
+    ]
 
-            sql = """
-                INSERT INTO candidates
-                (
-                    candidate_name,
-                    email,
-                    resume_file,
-                    extracted_text,
-                    match_score
-                )
-                VALUES (%s, %s, %s, %s, %s)
-            """
+    # CALCULATE SCORE
+    try:
+        score = calculate_ai_score(
+            resume_text,
+            job_description
+        )
+    except ValueError:
+        score = 0.0
 
-            values = (
+    # SAVE IN DATABASE
+    conn = None
+    cursor = None
+
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+
+        sql = """
+            INSERT INTO candidates
+            (
                 candidate_name,
                 email,
-                filename,
-                resume_text,
-                score
+                resume_file,
+                extracted_text,
+                match_score
             )
+            VALUES (%s, %s, %s, %s, %s)
+        """
 
-            cursor.execute(sql, values)
-            conn.commit()
-
-            print("Candidate saved successfully!")
-
-        except mysql.connector.Error as e:
-
-            if conn:
-                conn.rollback()
-
-            print("Database Error:", e)
-
-            if os.path.exists(filepath):
-                os.remove(filepath)
-
-            return render_template(
-                "upload.html",
-                error="Database error. Please check database settings."
-            )
-
-        finally:
-
-            if cursor:
-                cursor.close()
-
-            if conn:
-                conn.close()
-
-        # Display Results
-        return render_template(
-            "results.html",
-            candidate_name=candidate_name,
-            email=email,
-            job_title=job_title,
-            score=score,
-            matched_skills=matched_skills,
-            missing_skills=missing_skills,
-            total_skills=len(required_skills),
-            resume_length=len(resume_text)
+        values = (
+            candidate_name,
+            email,
+            filename,
+            resume_text,
+            score
         )
 
-    return render_template("upload.html")
+        cursor.execute(sql, values)
+        conn.commit()
+
+    except mysql.connector.Error as e:
+
+        if conn:
+            conn.rollback()
+
+        print("Database Error:", e)
+
+        if os.path.exists(filepath):
+            os.remove(filepath)
+
+        return render_template(
+            "upload.html",
+            error="Database error. Please check database settings."
+        ), 500
+
+    finally:
+
+        if cursor:
+            cursor.close()
+
+        if conn:
+            conn.close()
+
+    # DISPLAY RESULTS
+    return render_template(
+        "results.html",
+        candidate_name=candidate_name,
+        email=email,
+        job_title=job_title,
+        score=score,
+        matched_skills=matched_skills,
+        missing_skills=missing_skills,
+        total_skills=len(required_skills),
+        resume_length=len(resume_text)
+    )
 
 
-# Admin Login
+# ADMIN LOGIN
 @app.route("/admin-login", methods=["GET", "POST"])
 def admin_login():
 
@@ -305,7 +294,7 @@ def admin_login():
             return render_template(
                 "login.html",
                 error="Admin password is not configured."
-            )
+            ), 500
 
         if secrets.compare_digest(password, admin_password):
             session["admin_logged_in"] = True
@@ -319,7 +308,7 @@ def admin_login():
     return render_template("login.html")
 
 
-# Admin Dashboard
+# ADMIN DASHBOARD
 @app.route("/dashboard")
 def dashboard():
 
@@ -369,7 +358,6 @@ def dashboard():
         return "Database error while loading dashboard.", 500
 
     finally:
-
         if cursor:
             cursor.close()
 
@@ -377,7 +365,7 @@ def dashboard():
             conn.close()
 
 
-# Candidate Ranking - Admin Only
+# CANDIDATE RANKING
 @app.route("/ranking")
 def ranking():
 
@@ -415,7 +403,6 @@ def ranking():
         return "Database error while loading candidate ranking.", 500
 
     finally:
-
         if cursor:
             cursor.close()
 
@@ -423,14 +410,54 @@ def ranking():
             conn.close()
 
 
-# Download Candidate Resume - Admin Only
+# CANDIDATE DETAILS
+@app.route("/candidate/<int:candidate_id>")
+def candidate_detail(candidate_id):
+
+    if not session.get("admin_logged_in"):
+        return redirect(url_for("admin_login"))
+
+    conn = None
+    cursor = None
+
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+
+        cursor.execute(
+            "SELECT * FROM candidates WHERE id = %s",
+            (candidate_id,)
+        )
+
+        candidate = cursor.fetchone()
+
+        if not candidate:
+            return "Candidate not found.", 404
+
+        return render_template(
+            "candidate_detail.html",
+            candidate=candidate
+        )
+
+    except mysql.connector.Error as e:
+        print("Candidate Details Error:", e)
+        return "Database error while loading candidate details.", 500
+
+    finally:
+        if cursor:
+            cursor.close()
+
+        if conn:
+            conn.close()
+
+
+# DOWNLOAD RESUME
 @app.route("/download-resume/<filename>")
 def download_resume(filename):
 
     if not session.get("admin_logged_in"):
         return redirect(url_for("admin_login"))
 
-    # Validate filename
     safe_filename = os.path.basename(filename)
 
     if (
@@ -446,7 +473,6 @@ def download_resume(filename):
         conn = get_db_connection()
         cursor = conn.cursor()
 
-        # Check that the file belongs to a database candidate
         cursor.execute(
             "SELECT id FROM candidates WHERE resume_file = %s",
             (safe_filename,)
@@ -476,7 +502,6 @@ def download_resume(filename):
         return "Unable to download resume.", 500
 
     finally:
-
         if cursor:
             cursor.close()
 
@@ -484,14 +509,87 @@ def download_resume(filename):
             conn.close()
 
 
-# Admin Logout
+# DELETE CANDIDATE
+@app.route("/delete-candidate/<int:candidate_id>", methods=["POST"])
+def delete_candidate(candidate_id):
+
+    if not session.get("admin_logged_in"):
+        return redirect(url_for("admin_login"))
+
+    conn = None
+    cursor = None
+    filename = None
+
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+
+        cursor.execute(
+            "SELECT resume_file FROM candidates WHERE id = %s",
+            (candidate_id,)
+        )
+
+        candidate = cursor.fetchone()
+
+        if not candidate:
+            return "Candidate not found.", 404
+
+        filename = candidate["resume_file"]
+
+        cursor.execute(
+            "DELETE FROM candidates WHERE id = %s",
+            (candidate_id,)
+        )
+
+        conn.commit()
+
+    except mysql.connector.Error as e:
+
+        if conn:
+            conn.rollback()
+
+        print("Delete Candidate Error:", e)
+        return "Unable to delete candidate.", 500
+
+    finally:
+
+        if cursor:
+            cursor.close()
+
+        if conn:
+            conn.close()
+
+    # REMOVE LOCAL PDF IF IT EXISTS
+    if filename:
+
+        safe_filename = os.path.basename(filename)
+
+        if (
+            safe_filename == filename
+            and safe_filename.lower().endswith(".pdf")
+        ):
+            filepath = os.path.join(
+                app.config["UPLOAD_FOLDER"],
+                safe_filename
+            )
+
+            if os.path.isfile(filepath):
+                try:
+                    os.remove(filepath)
+                except OSError as e:
+                    print("PDF Delete Error:", e)
+
+    return redirect(url_for("ranking"))
+
+
+# ADMIN LOGOUT
 @app.route("/admin-logout")
 def admin_logout():
     session.clear()
     return redirect(url_for("admin_login"))
 
 
-# File Size Error
+# FILE SIZE ERROR
 @app.errorhandler(413)
 def file_too_large(error):
     return render_template(
@@ -500,6 +598,6 @@ def file_too_large(error):
     ), 413
 
 
-# Run Flask Application
+# RUN APPLICATION
 if __name__ == "__main__":
     app.run(debug=True)
